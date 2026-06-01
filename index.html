@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facilities | Controle de Armários</title>
+    <style>
+        /* Paleta de Cores Corporativa */
+        :root {
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-300: #cbd5e1;
+            --slate-50:  #f8fafc;
+            --blue-500:  #3b82f6;
+            --emerald-500: #10b981;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--slate-900);
+            color: var(--slate-50);
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Estrutura para Celular e PC */
+        .controls {
+            background-color: var(--slate-800);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column; /* Empilha no celular */
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-size: 14px;
+            color: var(--slate-300);
+        }
+
+        input, button {
+            padding: 12px;
+            border-radius: 4px;
+            border: 1px solid var(--slate-300);
+            background-color: var(--slate-900);
+            color: var(--slate-50);
+            font-size: 16px; /* Melhor para o toque no celular */
+        }
+
+        button {
+            background-color: var(--blue-500);
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status-box {
+            background-color: var(--slate-900);
+            border: 1px dashed var(--slate-300);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        #mensagem-status {
+            color: var(--emerald-500);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Controle de Armários (OneDrive)</h2>
+
+    <div class="controls">
+        <div class="input-group">
+            <label>Número do Armário</label>
+            <input type="number" id="input-armario" placeholder="Ex: 12">
+        </div>
+
+        <div class="input-group">
+            <label>Matrícula do Colaborador</label>
+            <input type="text" id="input-matricula" placeholder="Ex: 54321">
+        </div>
+
+        <div class="input-group">
+            <label>Nome do Colaborador</label>
+            <input type="text" id="input-nome" placeholder="Ex: João da Silva">
+        </div>
+
+        <button onclick="atribuirArmario()">Confirmar Atribuição (Check-in)</button>
+    </div>
+
+    <div class="status-box">
+        <p>Status do Sistema: <span id="mensagem-status">Aguardando operação...</span></p>
+    </div>
+
+    <script>
+        // =========================================================
+        // ATENÇÃO: COLE A SUA URL DO POWER AUTOMATE NA LINHA ABAIXO
+        // MANTENHA AS ASPAS DUPLAS NO COMEÇO E NO FINAL!
+        // =========================================================
+        const URL_POWER_AUTOMATE = "https://default087a74d85ae14e3dae04f3857de214.bc.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/ce8adba0700e47b5ab94744f46c59157/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=vV_EwK9-NTC8nrEpnF434Pz1m87yleSW3q0HkkiI0MY"; 
+
+        function atribuirArmario() {
+            const id = parseInt(document.getElementById('input-armario').value);
+            const mat = document.getElementById('input-matricula').value;
+            const nome = document.getElementById('input-nome').value;
+            const statusMsg = document.getElementById('mensagem-status');
+
+            if (!id || !mat || !nome) {
+                alert('Por favor, preencha Armário, Matrícula e Nome antes de confirmar.');
+                return;
+            }
+
+            const hoje = new Date();
+            const dataHora = hoje.toLocaleDateString() + ' ' + hoje.toLocaleTimeString();
+
+            statusMsg.innerText = "Conectando ao OneDrive... Aguarde.";
+            statusMsg.style.color = "yellow";
+
+            const dados = {
+                acao: "Ocupado", 
+                armario: id,
+                matricula: mat,
+                nome: nome,
+                data: dataHora
+            };
+
+             // 3. FAZ A COMUNICAÇÃO COM O POWER AUTOMATE (Com a nova lógica de bloqueio)
+            fetch(URL_POWER_AUTOMATE, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dados) 
+            })
+            .then(response => {
+                
+                // ---> AQUI ESTÁ O ESPIÃO <---
+                alert("O código recebido da Microsoft foi: " + response.status);
+
+                // Se o Power Automate devolver 200 (Passou na caixa "Verdadeiro" - Armário estava vago)
+                if(response.status === 200) {
+                    alert(`✅ Confirmação de Cadastro: Armário ${id} atribuído com sucesso para a matrícula ${mat}.`);
+                    statusMsg.innerText = `Cadastro Concluído: Armário ${id} em uso por ${nome}.`;
+                    statusMsg.style.color = "var(--emerald-500)";
+                    
+                    // Limpa os campos para a próxima leitura
+                    document.getElementById('input-matricula').value = '';
+                    document.getElementById('input-nome').value = '';
+                    document.getElementById('input-armario').value = '';
+                } 
+                // Se o Power Automate devolver 400 (Caiu na caixa "Falso" - Armário ocupado)
+                else if (response.status === 400) {
+                    // AQUI ESTÁ A MENSAGEM EXATA QUE VOCÊ PEDIU:
+                    alert(`❌ CADASTRO BLOQUEADO: O Armário ${id} já está em uso na base de dados!`);
+                    
+                    // Atualiza a caixa de status visual na tela também
+                    statusMsg.innerText = `⚠️ Armário ${id} já em uso na base de dados!`;
+                    statusMsg.style.color = "red";
+                }
+                else {
+                    alert("Erro na gravação corporativa. Verifique a folha de Excel.");
+                    statusMsg.innerText = "Erro na gravação.";
+                    statusMsg.style.color = "red";
+                }
+            })
+            .catch(erro => {
+                console.error("Erro:", erro);
+                alert("Falha de rede ao conectar com o banco de dados.");
+                statusMsg.innerText = "Erro de conexão.";
+                statusMsg.style.color = "red";
+            });
+        }
+    </script>
+</body>
+</html>
