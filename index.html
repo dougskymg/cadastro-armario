@@ -105,8 +105,7 @@
 
     <script>
         // =========================================================
-        // ATENÇÃO: COLE A SUA URL DO POWER AUTOMATE NA LINHA ABAIXO
-        // MANTENHA AS ASPAS DUPLAS NO COMEÇO E NO FINAL!
+        // URL DO POWER AUTOMATE
         // =========================================================
         const URL_POWER_AUTOMATE = "https://default087a74d85ae14e3dae04f3857de214.bc.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/ce8adba0700e47b5ab94744f46c59157/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=vV_EwK9-NTC8nrEpnF434Pz1m87yleSW3q0HkkiI0MY"; 
 
@@ -144,10 +143,6 @@
                 body: JSON.stringify(dados) 
             })
             .then(response => {
-                
-                // ---> AQUI ESTÁ O ESPIÃO <---
-                alert("O código recebido da Microsoft foi: " + response.status);
-
                 // Se o Power Automate devolver 200 (Passou na caixa "Verdadeiro" - Armário estava vago)
                 if(response.status === 200) {
                     alert(`✅ Confirmação de Cadastro: Armário ${id} atribuído com sucesso para a matrícula ${mat}.`);
@@ -161,7 +156,7 @@
                 } 
                 // Se o Power Automate devolver 400 (Caiu na caixa "Falso" - Armário ocupado)
                 else if (response.status === 400) {
-                    // AQUI ESTÁ A MENSAGEM EXATA QUE VOCÊ PEDIU:
+                    // Mensagem exata de bloqueio
                     alert(`❌ CADASTRO BLOQUEADO: O Armário ${id} já está em uso na base de dados!`);
                     
                     // Atualiza a caixa de status visual na tela também
